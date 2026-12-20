@@ -47,7 +47,7 @@ def encode(data):
     a = int.from_bytes(data, "little")
     d = a ^ (a << 8)
     sevens = ones * 127
-    eq = ones ^ ((((d & sevens) + sevens) | d) & (ones << 7)) >> 7)
+    eq = ones ^ (((((d & sevens) + sevens) | d) & (ones << 7)) >> 7)
     if eq == 0:
         out = bytearray(2 * n)
         out[::2] = data
@@ -75,13 +75,12 @@ def encode(data):
     out[1::2] = digits
     if 58 not in digits:  # no ':' sentinel, every run is 1..9 long
         return bytes(out)
-    # Splice in the exact lengths of the runs longer than 9. A long
-    # run ends where the capped length is exactly the sentinel 10.
+    # Splice in the exact lengths of the runs longer than 9. The
+    # final m from the length loop is M_10 (1 where the run ending
+    # there is at least 10 long), so a long run ends exactly where
+    # both end and m have a lane set.
     end_bytes = end.to_bytes(n, "little")
-    x = length ^ (ones * 10)
-    long_end = (
-        end & (ones ^ ((((x & sevens) + sevens) | x) & (ones << 7)) >> 7))
-    ).to_bytes(n, "little")
+    long_end = (end & m).to_bytes(n, "little")
     pieces = []
     prev = 0
     pos = -1
